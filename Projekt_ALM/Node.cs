@@ -14,7 +14,7 @@ namespace Projekt_ALM
 
         public Node(Zaznam data)
         {
-            data = data;
+            this.data = data;
             dalsi = null;
             predchozi = null;
         }

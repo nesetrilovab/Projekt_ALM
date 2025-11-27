@@ -1,4 +1,5 @@
 ﻿using System.Security.Cryptography.X509Certificates;
+using static System.Runtime.InteropServices.JavaScript.JSType;
 
 namespace Projekt_ALM
 {
@@ -22,26 +23,38 @@ namespace Projekt_ALM
                     case "dalsi": if (aktualniZaznam?.dalsi != null) aktualniZaznam = aktualniZaznam.dalsi; break;
                     case "predchozi": if (aktualniZaznam?.predchozi != null) aktualniZaznam = aktualniZaznam.predchozi; break;
                     case "novy": VytvorZaznam(denik, ref aktualniZaznam); break;
-                    case "smaz": PotvrditSmazani(denik, aktualniZaznam); break;
+                    case "smaz": aktualniZaznam = PotvrditSmazani(denik, aktualniZaznam); Vykresli(denik,ref aktualniZaznam); break;
                     case "zavri": return;
                 }
             }
-            static void SmazZaznam(MujLinkedList denik, Node aktualniZaznam)
+            static Node SmazZaznam(MujLinkedList denik, Node aktualniZaznam)
             {
-                if (aktualniZaznam == null)
-                    return;
+                Node toDelete = aktualniZaznam;
 
-                var toDelete = aktualniZaznam;
-                denik.SmazNode(toDelete);
+                // delete head
+                if (toDelete.predchozi == null)
+                    denik.head = toDelete.dalsi;
+                else
+                    toDelete.predchozi.dalsi = toDelete.dalsi;
 
-                if (denik.pocet == 0)
-                {
-                    aktualniZaznam = null;
-                    return;
-                }
+                // delete tail
+                if (toDelete.dalsi == null)
+                    denik.tail = toDelete.predchozi;
+                else
+                    toDelete.dalsi.predchozi = toDelete.predchozi;
 
-                aktualniZaznam = denik.head;
+                denik.pocet--;
+
+                
+                if (toDelete.dalsi != null)
+                    return toDelete.dalsi;
+
+                if (toDelete.predchozi != null)
+                    return toDelete.predchozi;
+
+                return null; 
             }
+
             static void VykresliZaznam(Node zaznam)
             {
                 Console.WriteLine("----------------------------");
@@ -59,12 +72,12 @@ namespace Projekt_ALM
 
                 Console.WriteLine("----------------------------");
             }
-            
 
 
 
 
-            static void PotvrditSmazani(MujLinkedList denik, Node aktualniZaznam)
+
+            static Node PotvrditSmazani(MujLinkedList denik, Node aktualniZaznam)
             {
                 Console.Clear();
 
@@ -80,15 +93,15 @@ namespace Projekt_ALM
 
                     if (key == ConsoleKey.A)
                     {
-                        SmazZaznam(denik, aktualniZaznam);
-                        return;
+                        return SmazZaznam(denik, aktualniZaznam);
                     }
                     else if (key == ConsoleKey.N)
                     {
-                        return;
+                        return aktualniZaznam;
                     }
                 }
             }
+
 
             static void VykresliInstrukce()
             {
@@ -129,12 +142,9 @@ namespace Projekt_ALM
 
             static void VytvorZaznam(MujLinkedList denik, ref Node aktualniZaznam)
             {
-                Console.Clear();
-
-                DateTime datum;
-                string datumInput = "";
-                while (true)
-                {
+                
+                    DateTime datum;
+               
                     Console.Clear();
 
                     VykresliInstrukce();
@@ -142,86 +152,71 @@ namespace Projekt_ALM
                     Console.WriteLine();
 
 
-                    Console.Write("Zadej datum (dd.mm.yyyy): ");
-                    Console.Write(datumInput);
-                    var key = Console.ReadKey(true);
-                    if (key.Key == ConsoleKey.Backspace)
-                    {
-                        if (datumInput.Length > 0)
-                            datumInput = datumInput.Substring(0, datumInput.Length - 1);
-                        continue;
-                    }
+                    while (true) {
+                        Console.Write("Zadej datum: (dd.mm.yyyy): ");
+                        string datumInput = Console.ReadLine() ?? "";
 
-                    if (key.Key == ConsoleKey.Enter)
-                    {
                         if (DateTime.TryParseExact(
-                                datumInput,
-                                "dd.MM.yyyy",
-                                null,
-                                System.Globalization.DateTimeStyles.None,
-                                out datum))
+                                    datumInput,
+                                    "dd.MM.yyyy",
+                                    null,
+                                    System.Globalization.DateTimeStyles.None,
+                                    out datum))
                         {
                             break;
                         }
                         else
                         {
-                            
-                            datumInput = "";
-                            continue;
+                            Console.WriteLine("Neplatné datum, zkuste znovu.");
                         }
+                    }
+                    
+                    
+                    string text = "";
+                    Console.WriteLine();
+                    Console.WriteLine("Zadejte text záznamu: (pro uložení napište slovo \"uloz\" na samostatný řádek)");
+
+
+                    while (true)    
+                    {
+
+                        string line = Console.ReadLine();
+
+                        if (line.Trim().Equals("uloz", StringComparison.OrdinalIgnoreCase))
+                            break;
+
+
+                        text += line + Environment.NewLine;
 
                     }
-                    datumInput += key.KeyChar;
-                }
-            
 
+                    Zaznam novyZaznam = new Zaznam(datum, text);
 
-                string text = "";
-                Console.WriteLine();
-                Console.WriteLine("Zadejte text záznamu: (pro uložení napište slovo \"uloz\" na samostatný řádek)");
-                
+                    Node novyNode = new Node(novyZaznam);
 
-                while (true)
-                {
-                    
-                    string line = Console.ReadLine();
+                    if (aktualniZaznam == null)
+                    {
 
-                    if (line.Trim().Equals("uloz", StringComparison.OrdinalIgnoreCase))
-                        break;
-
-                    
-                    text += line + Environment.NewLine;
-                    
-                }
-
-                Zaznam novyZaznam = new Zaznam(datum, text);
-                
-                Node novyNode = new Node(novyZaznam);
-
-                if (aktualniZaznam == null)
-                {
-                    
-                    denik.head = novyNode;
-                    denik.tail = novyNode;
-                }
-                else
-                {
-
-                    novyNode.predchozi = aktualniZaznam;
-                    novyNode.dalsi = aktualniZaznam.dalsi;
-
-                    if (aktualniZaznam.dalsi != null)
-                        aktualniZaznam.dalsi.predchozi = novyNode;
-                    else
+                        denik.head = novyNode;
                         denik.tail = novyNode;
+                    }
+                    else
+                    {
 
-                    aktualniZaznam.dalsi = novyNode;
-                }
+                        novyNode.predchozi = aktualniZaznam;
+                        novyNode.dalsi = aktualniZaznam.dalsi;
 
-                aktualniZaznam = novyNode;
+                        if (aktualniZaznam.dalsi != null)
+                            aktualniZaznam.dalsi.predchozi = novyNode;
+                        else
+                            denik.tail = novyNode;
 
-                denik.pocet++;
+                        aktualniZaznam.dalsi = novyNode;
+                    }
 
+                    aktualniZaznam = novyNode;
+
+                    denik.pocet++;
 
             }
             
